@@ -1,0 +1,218 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>SAMA ONE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c1220;color:#f4f6fb;font-family:Arial,sans-serif}
+header{padding:24px 20px;background:#111c30;border-bottom:1px solid #26344b}
+.logo{font-size:25px;font-weight:800;letter-spacing:2px}
+.logo span{color:#65b9ff}
+header p{color:#aab7ca;font-size:13px}
+main{padding:20px;max-width:650px;margin:auto;padding-bottom:100px}
+h2{font-size:22px}
+.muted{color:#9eacc0;font-size:14px}
+.welcome{background:linear-gradient(135deg,#193b62,#17243c);padding:22px;border-radius:18px;margin-bottom:22px}
+.welcome h2{margin:0 0 8px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#172237;border:1px solid #293951;border-radius:15px;padding:18px;min-height:110px}
+.card strong{display:block;font-size:25px;margin-bottom:8px;color:#72c3ff}
+.card span{font-size:13px;color:#b9c5d6}
+.panel{display:none}
+.panel.active{display:block}
+input,textarea{width:100%;padding:14px;background:#172237;border:1px solid #35445c;border-radius:10px;color:white;font-size:15px;margin:8px 0}
+textarea{min-height:110px;resize:vertical}
+button{border:0;border-radius:10px;padding:12px 16px;background:#2587dc;color:white;font-weight:bold;font-size:14px}
+button.secondary{background:#293951}
+button.danger{background:#8c3442;padding:8px 11px}
+.item{background:#172237;border:1px solid #293951;padding:14px;border-radius:12px;margin:10px 0;overflow-wrap:anywhere}
+.item small{display:block;color:#91a4bd;margin-top:8px}
+.item.done{text-decoration:line-through;opacity:.55}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111c30;border-top:1px solid #293951;display:flex;justify-content:space-around;padding:12px 3px calc(12px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:#aab7ca;padding:8px 5px;font-size:11px}
+nav button.active{color:#70c2ff}
+nav span{display:block;font-size:20px;margin-bottom:4px}
+.status{font-size:12px;color:#83c9a3;margin-top:12px}
+footer{text-align:center;color:#64748b;font-size:11px;margin-top:35px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SAMA <span>ONE</span></div>
+  <p>Ton espace personnel, tout simplement.</p>
+  <div class="status" id="connection">● Vérification de la connexion...</div>
+</header>
+
+<main>
+<section id="home" class="panel active">
+  <div class="welcome">
+    <h2>Bienvenue sur SAMA ONE</h2>
+    <p class="muted">Organise tes idées, tes tâches et tes informations au même endroit.</p>
+  </div>
+  <h2>Mon espace</h2>
+  <div class="cards">
+    <div class="card"><strong id="noteCount">0</strong><span>Notes enregistrées</span></div>
+    <div class="card"><strong id="taskCount">0</strong><span>Tâches à faire</span></div>
+  </div>
+  <h2>Accès rapide</h2>
+  <div class="item" onclick="showPanel('notes')">📝 Mes notes<br><small>Écrire et conserver mes idées</small></div>
+  <div class="item" onclick="showPanel('tasks')">✓ Mes tâches<br><small>Organiser mon quotidien</small></div>
+  <div class="item" onclick="showPanel('memory')">🧠 Ma mémoire<br><small>Retrouver mes informations</small></div>
+</section>
+
+<section id="notes" class="panel">
+  <h2>📝 Mes notes</h2>
+  <p class="muted">Écris une idée et conserve-la sur ton téléphone.</p>
+  <input id="noteTitle" placeholder="Titre de la note">
+  <textarea id="noteText" placeholder="Écris ta note ici..."></textarea>
+  <button onclick="addNote()">Enregistrer la note</button>
+  <div id="notesList"></div>
+</section>
+
+<section id="tasks" class="panel">
+  <h2>✓ Mes tâches</h2>
+  <p class="muted">Note ce que tu dois faire.</p>
+  <input id="taskInput" placeholder="Exemple : réviser les mathématiques">
+  <button onclick="addTask()">Ajouter une tâche</button>
+  <div id="tasksList"></div>
+</section>
+
+<section id="memory" class="panel">
+  <h2>🧠 Ma mémoire</h2>
+  <p class="muted">Un petit espace pour conserver des informations utiles.</p>
+  <input id="memoryTitle" placeholder="Nom de l'information">
+  <textarea id="memoryText" placeholder="Écris l'information à retenir..."></textarea>
+  <button onclick="addMemory()">Conserver</button>
+  <div id="memoryList"></div>
+</section>
+
+<footer>SAMA ONE © 2026 — Version prototype</footer>
+</main>
+
+<nav>
+  <button class="active" onclick="showPanel('home',this)"><span>⌂</span>Accueil</button>
+  <button onclick="showPanel('notes',this)"><span>▤</span>Notes</button>
+  <button onclick="showPanel('tasks',this)"><span>✓</span>Tâches</button>
+  <button onclick="showPanel('memory',this)"><span>🧠</span>Mémoire</button>
+</nav>
+
+<script>
+const getData = key => {
+  try { return JSON.parse(localStorage.getItem(key)) || []; }
+  catch { return []; }
+};
+const saveData = (key,data) => localStorage.setItem(key,JSON.stringify(data));
+
+let notes=getData('sama_notes');
+let tasks=getData('sama_tasks');
+let memories=getData('sama_memories');
+
+function showPanel(id,button){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  if(button) button.classList.add('active');
+  else document.querySelectorAll('nav button')[0].classList.toggle('active',id==='home');
+  refresh();
+}
+
+function addNote(){
+  const title=document.getElementById('noteTitle').value.trim();
+  const content=document.getElementById('noteText').value.trim();
+  if(!title||!content){alert('Ajoute un titre et un contenu.');return;}
+  notes.unshift({title,content,date:new Date().toLocaleDateString('fr-FR')});
+  saveData('sama_notes',notes);
+  document.getElementById('noteTitle').value='';
+  document.getElementById('noteText').value='';
+  refresh();
+  alert('Note enregistrée !');
+}
+
+function deleteNote(i){
+  notes.splice(i,1);
+  saveData('sama_notes',notes);
+  refresh();
+}
+
+function addTask(){
+  const text=document.getElementById('taskInput').value.trim();
+  if(!text){alert('Écris une tâche.');return;}
+  tasks.unshift({text,done:false});
+  saveData('sama_tasks',tasks);
+  document.getElementById('taskInput').value='';
+  refresh();
+}
+
+function toggleTask(i){
+  tasks[i].done=!tasks[i].done;
+  saveData('sama_tasks',tasks);
+  refresh();
+}
+
+function deleteTask(i){
+  tasks.splice(i,1);
+  saveData('sama_tasks',tasks);
+  refresh();
+}
+
+function addMemory(){
+  const title=document.getElementById('memoryTitle').value.trim();
+  const content=document.getElementById('memoryText').value.trim();
+  if(!title||!content){alert('Complète les deux champs.');return;}
+  memories.unshift({title,content});
+  saveData('sama_memories',memories);
+  document.getElementById('memoryTitle').value='';
+  document.getElementById('memoryText').value='';
+  refresh();
+}
+
+function deleteMemory(i){
+  memories.splice(i,1);
+  saveData('sama_memories',memories);
+  refresh();
+}
+
+function refresh(){
+  document.getElementById('noteCount').textContent=notes.length;
+  document.getElementById('taskCount').textContent=tasks.filter(t=>!t.done).length;
+
+  document.getElementById('notesList').innerHTML=notes.map((n,i)=>`
+    <div class="item"><strong>${escapeHTML(n.title)}</strong>
+    <p>${escapeHTML(n.content).replace(/\n/g,'<br>')}</p>
+    <small>${n.date}</small>
+    <button class="danger" onclick="deleteNote(${i})">Supprimer</button></div>`).join('');
+
+  document.getElementById('tasksList').innerHTML=tasks.map((t,i)=>`
+    <div class="item ${t.done?'done':''}">
+    <label><input type="checkbox" style="width:auto" ${t.done?'checked':''} onchange="toggleTask(${i})">
+    ${escapeHTML(t.text)}</label>
+    <button class="danger" onclick="deleteTask(${i})">Supprimer</button></div>`).join('');
+
+  document.getElementById('memoryList').innerHTML=memories.map((m,i)=>`
+    <div class="item"><strong>${escapeHTML(m.title)}</strong>
+    <p>${escapeHTML(m.content).replace(/\n/g,'<br>')}</p>
+    <button class="danger" onclick="deleteMemory(${i})">Supprimer</button></div>`).join('');
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+function updateConnection(){
+  const el=document.getElementById('connection');
+  el.textContent=navigator.onLine?'● Connecté à Internet':'● Hors connexion';
+}
+window.addEventListener('online',updateConnection);
+window.addEventListener('offline',updateConnection);
+updateConnection();
+refresh();
+</script>
+</body>
+</html>
